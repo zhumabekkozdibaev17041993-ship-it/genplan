@@ -1,0 +1,6 @@
+const te=new TextEncoder();
+const table=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b:Uint8Array){let c=0xffffffff;for(const x of b)c=table[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0}
+function u16(n:number){return Uint8Array.of(n&255,(n>>>8)&255)} function u32(n:number){return Uint8Array.of(n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255)}
+function join(parts:Uint8Array[]){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+export function zip(files:Record<string,string>){const local:Uint8Array[]=[],central:Uint8Array[]=[];let offset=0;for(const[name,content]of Object.entries(files)){const n=te.encode(name),d=te.encode(content),crc=crc32(d);const h=join([u32(0x04034b50),u16(20),u16(0x800),u16(0),u16(0),u16(0),u32(crc),u32(d.length),u32(d.length),u16(n.length),u16(0),n,d]);local.push(h);central.push(join([u32(0x02014b50),u16(20),u16(20),u16(0x800),u16(0),u16(0),u16(0),u32(crc),u32(d.length),u32(d.length),u16(n.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),n]));offset+=h.length}const c=join(central),l=join(local);return join([l,c,u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(c.length),u32(l.length),u16(0)])}

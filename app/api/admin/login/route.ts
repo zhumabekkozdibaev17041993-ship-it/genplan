@@ -1,0 +1,2 @@
+import { json, makeSession, verifyPassword } from "@/lib/server";
+export async function POST(request:Request){const b=await request.json() as Record<string,string>;if(String(b.login)!=="admin"||!await verifyPassword(String(b.password||"")))return json({error:"Неверный логин или пароль"},401);const token=await makeSession();return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","set-cookie":`admin_session=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`}})}
